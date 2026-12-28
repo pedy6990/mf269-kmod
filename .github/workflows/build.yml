@@ -16,7 +16,6 @@ jobs:
           mkdir -p package/kmod-leds-mf269
           cp -r "$GITHUB_WORKSPACE/Makefile" "$GITHUB_WORKSPACE/LICENSE" "$GITHUB_WORKSPACE/src" "$GITHUB_WORKSPACE/files" package/kmod-leds-mf269/
           ./scripts/feeds update -a
-          ./scripts/feeds install gpiod-tools
           echo "CONFIG_PACKAGE_kmod-leds-mf269=m" >> .config
           make defconfig
           make package/kmod-leds-mf269/compile -j$(nproc) V=s
