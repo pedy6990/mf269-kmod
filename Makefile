@@ -11,7 +11,7 @@ include $(INCLUDE_DIR)/package.mk
 define KernelPackage/leds-mf269
   SUBMENU:=LED modules
   TITLE:=ZTE MF269 AW9106B front LEDs
-  DEPENDS:=+kmod-i2c-core +kmod-ledtrig-netdev
+  DEPENDS:=+kmod-i2c-core +kmod-ledtrig-network
   FILES:=$(PKG_BUILD_DIR)/leds-mf269.ko
 endef
 
