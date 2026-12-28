@@ -1,0 +1,28 @@
+name: build
+on: [push, workflow_dispatch]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential clang flex bison g++ gawk gettext git libncurses-dev libssl-dev python3-setuptools rsync unzip zlib1g-dev file wget zstd
+          BASE=https://downloads.openwrt.org/releases/25.12.7/targets/qualcommax/ipq807x
+          SDK=$(curl -fs $BASE/sha256sums | grep -o 'openwrt-sdk.*tar.zst')
+          wget -q $BASE/$SDK
+          tar --zstd -xf $SDK
+          cd openwrt-sdk-*/
+          cp -r ../kmod-leds-mf269 package/
+          ./scripts/feeds update -a
+          ./scripts/feeds install gpiod-tools
+          echo "CONFIG_PACKAGE_kmod-leds-mf269=m" >> .config
+          make defconfig
+          make package/kmod-leds-mf269/compile -j$(nproc) V=s
+          mkdir ../out
+          find bin -name '*leds-mf269*.apk' -exec cp {} ../out/ \;
+      - uses: actions/upload-artifact@v4
+        with:
+          name: apk
+          path: out/
+          if-no-files-found: error

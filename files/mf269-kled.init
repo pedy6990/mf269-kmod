@@ -1,0 +1,49 @@
+#!/bin/sh /etc/rc.common
+START=97
+STOP=10
+USE_PROCD=1
+
+BUS=/sys/bus/i2c/devices/i2c-0
+LED=/sys/class/leds/mf269:blue:wifi
+
+get_level() {
+	v="$(uci -q get mf269-kled.main.$1)"
+	case "$v" in ''|*[!0-9]*) v=128 ;; esac
+	echo "$v"
+}
+
+start_service() {
+	procd_open_instance gpio54
+	procd_set_param command /usr/bin/gpioset -c gpiochip0 54=1
+	procd_set_param respawn 3600 5 5
+	procd_close_instance
+}
+
+# runs after procd has started gpioset
+service_started() {
+	modprobe leds-mf269 || return 1
+	echo "$(get_level wifi_blue),$(get_level wifi_orange),$(get_level network_blue),$(get_level network_orange)" \
+		> /sys/module/leds_mf269/parameters/level
+	for i in 1 2 3 4 5 6; do
+		[ -e $LED ] && break
+		sleep 1
+		echo mf269-aw9106b 0x5b > $BUS/new_device
+		[ -e $LED ] && break
+		echo 0x5b > $BUS/delete_device
+	done
+	[ -e $LED ] || { logger -t mf269-kled "AW9106B probe failed"; return 1; }
+	/etc/init.d/led restart
+}
+
+stop_service() {
+	[ -e $BUS/0-005b ] && echo 0x5b > $BUS/delete_device
+}
+
+service_triggers() {
+	procd_add_reload_trigger mf269-kled
+}
+
+reload_service() {
+	stop
+	start
+}

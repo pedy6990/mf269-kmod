@@ -1,0 +1,25 @@
+#!/bin/sh
+# same netdev triggers as MF269-LED-Controller 1.0.0-r3
+add_led() {
+	led="$1"; dev="$2"; kind="$3"
+	while s="$(uci -q show system | sed -n "s/^\(system\.[^.=]*\)\.sysfs='$led'$/\1/p" | head -n 1)"; [ -n "$s" ]; do
+		uci delete "$s" || return 1
+	done
+	s="$(uci add system led)"
+	uci set "system.$s.name=$led"
+	uci set "system.$s.sysfs=$led"
+	uci set "system.$s.trigger=netdev"
+	uci set "system.$s.dev=$dev"
+	if [ "$kind" = link ]; then
+		uci add_list "system.$s.mode=link"
+	else
+		uci add_list "system.$s.mode=tx"
+		uci add_list "system.$s.mode=rx"
+	fi
+}
+add_led mf269:blue:network   wan    link
+add_led mf269:orange:network wan    traffic
+add_led mf269:blue:wifi      br-lan link
+add_led mf269:orange:wifi    br-lan traffic
+uci commit system
+exit 0
