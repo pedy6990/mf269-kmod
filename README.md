@@ -21,7 +21,9 @@ Installing replaces any existing `system` LED entries for these four LEDs.
 ## Build
 GitHub Actions builds the package on every push. Manually, inside the SDK:
 
-    cp -r kmod-leds-mf269 package/
+    REPO_DIR=/path/to/mf269-kmod
+    mkdir -p package/kmod-leds-mf269
+    cp -r "$REPO_DIR/Makefile" "$REPO_DIR/LICENSE" "$REPO_DIR/src" "$REPO_DIR/files" package/kmod-leds-mf269/
     ./scripts/feeds update -a
     ./scripts/feeds install gpiod-tools
     echo CONFIG_PACKAGE_kmod-leds-mf269=m >> .config
@@ -41,4 +43,4 @@ mf269-uleds / mf269-gpio54 services are stopped and disabled.
     service mf269-kled restart
 
 ## License
-GPL-2.0-only, see kmod-leds-mf269/LICENSE.
+GPL-2.0-only, see LICENSE.
