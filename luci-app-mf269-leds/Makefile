@@ -13,7 +13,7 @@ define Package/luci-app-mf269-leds
   SUBMENU:=3. Applications
   TITLE:=MF269 LED brightness field in LED Configuration
   PKGARCH:=all
-  EXTRA_DEPENDS:=luci-base
+  DEPENDS:=+luci-base
 endef
 
 define Build/Compile
