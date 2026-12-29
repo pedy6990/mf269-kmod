@@ -1,0 +1,3 @@
+#!/bin/sh
+# the router has no reliable clock until NTP sync
+[ "$ACTION" = stratum ] && /etc/init.d/mf269-kled tick

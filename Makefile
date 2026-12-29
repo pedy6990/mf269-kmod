@@ -2,7 +2,7 @@ include $(TOPDIR)/rules.mk
 include $(INCLUDE_DIR)/kernel.mk
 
 PKG_NAME:=leds-mf269
-PKG_RELEASE:=3
+PKG_RELEASE:=6
 PKG_LICENSE:=GPL-2.0-only
 PKG_LICENSE_FILES:=LICENSE
 
@@ -33,6 +33,8 @@ define KernelPackage/leds-mf269/install
 	$(INSTALL_BIN) ./files/mf269-kled.init $(1)/etc/init.d/mf269-kled
 	$(INSTALL_CONF) ./files/mf269-kled.config $(1)/etc/config/mf269-kled
 	$(INSTALL_BIN) ./files/mf269-triggers $(1)/etc/uci-defaults/99-mf269-triggers
+	$(INSTALL_DIR) $(1)/etc/hotplug.d/ntp
+	$(INSTALL_DATA) ./files/mf269-ntp $(1)/etc/hotplug.d/ntp/99-mf269
 endef
 
 define KernelPackage/leds-mf269/postinst

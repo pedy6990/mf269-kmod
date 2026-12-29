@@ -2,18 +2,48 @@
 
 START=97
 STOP=10
+EXTRA_COMMANDS="tick"
 
 GPIO=566
 GPIO_DIR=/sys/class/gpio/gpio566
 BUS=/sys/bus/i2c/devices/i2c-0
 LED=/sys/class/leds/mf269:blue:wifi
 
+# night is 22:00 - 06:00 (router local time)
+is_night() {
+	h="$(date +%H)"
+	h="${h#0}"
+	[ "$h" -ge 22 ] || [ "$h" -lt 6 ]
+}
+
+# order: LED entry in /etc/config/system, old mf269-kled value, default
 get_level() {
-	v="$(uci -q get mf269-kled.main.$1)"
+	led="mf269:${1#*_}:${1%_*}"
+	sec="$(uci -q show system | sed -n "s/^system\.\([^.=]*\)\.sysfs='$led'$/\1/p" | head -n 1)"
+	v=""
+	[ -n "$sec" ] && v="$(uci -q get system.$sec.mf269_brightness)"
+	[ -n "$v" ] || v="$(uci -q get mf269-kled.main.$1)"
 	case "$v" in
-		''|*[!0-9]*) v=128 ;;
+		''|*[!0-9]*)
+			case "$1" in *orange) v=128 ;; *) v=255 ;; esac
+			;;
 	esac
+	if is_night && [ -n "$sec" ]; then
+		case "$(uci -q get system.$sec.mf269_night)" in
+			off) v=0 ;;
+			dim) [ "$v" -gt 0 ] && { v=$((v * 30 / 100)); [ "$v" -gt 0 ] || v=1; } ;;
+		esac
+	fi
 	echo "$v"
+}
+
+levels() {
+	echo "$(get_level wifi_blue),$(get_level wifi_orange),$(get_level network_blue),$(get_level network_orange)"
+}
+
+apply_levels() {
+	levels \
+		> /sys/module/leds_mf269/parameters/level
 }
 
 start() {
@@ -29,8 +59,7 @@ start() {
 
 	modprobe leds-mf269 || return 1
 
-	echo "$(get_level wifi_blue),$(get_level wifi_orange),$(get_level network_blue),$(get_level network_orange)" \
-		> /sys/module/leds_mf269/parameters/level
+	apply_levels
 
 	for i in 1 2 3 4 5 6; do
 		[ -e "$LED" ] && break
@@ -55,6 +84,16 @@ stop() {
 }
 
 reload() {
-	stop
-	start
+	[ -e "$LED" ] || { start; return; }
+	apply_levels
+	# re-arm triggers so the new PWM values take effect now
+	for l in /sys/class/leds/mf269:*; do
+		echo none > "$l/trigger"
+	done
+	/etc/init.d/led restart
+}
+
+# reload only if the wanted levels changed (used after NTP sync)
+tick() {
+	[ "$(levels)" = "$(cat /sys/module/leds_mf269/parameters/level 2>/dev/null)" ] || reload
 }

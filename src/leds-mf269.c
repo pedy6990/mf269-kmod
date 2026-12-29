@@ -10,7 +10,7 @@
 #define REG_MODE_P0 0x13
 #define NUM_LEDS    4
 
-static unsigned int level[NUM_LEDS] = { 128, 128, 128, 128 };
+static unsigned int level[NUM_LEDS] = { 255, 128, 255, 128 };
 module_param_array(level, uint, NULL, 0644);
 MODULE_PARM_DESC(level, "on-level 0..255: wifi blue,orange, network blue,orange");
 

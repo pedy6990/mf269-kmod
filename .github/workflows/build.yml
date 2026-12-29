@@ -17,10 +17,14 @@ jobs:
           cp -r "$GITHUB_WORKSPACE/Makefile" "$GITHUB_WORKSPACE/LICENSE" "$GITHUB_WORKSPACE/src" "$GITHUB_WORKSPACE/files" package/kmod-leds-mf269/
           ./scripts/feeds update -a
           echo "CONFIG_PACKAGE_kmod-leds-mf269=m" >> .config
+          cp -r "$GITHUB_WORKSPACE/luci-app-mf269-leds" package/
+          echo "CONFIG_PACKAGE_luci-app-mf269-leds=m" >> .config
           make defconfig
           make package/kmod-leds-mf269/compile -j$(nproc) V=s
+          make package/luci-app-mf269-leds/compile V=s
           mkdir ../out
           find bin -name '*leds-mf269*.apk' -exec cp {} ../out/ \;
+          find bin -name "luci-app-mf269-leds*.apk" -exec cp {} ../out/ \;
       - uses: actions/upload-artifact@v4
         with:
           name: apk

@@ -2,9 +2,8 @@
 # same netdev triggers as MF269-LED-Controller 1.0.0-r3
 add_led() {
 	led="$1"; dev="$2"; kind="$3"
-	while s="$(uci -q show system | sed -n "s/^\(system\.[^.=]*\)\.sysfs='$led'$/\1/p" | head -n 1)"; [ -n "$s" ]; do
-		uci delete "$s" || return 1
-	done
+	# keep user changes on upgrade
+	uci -q show system | grep -q "\.sysfs='$led'$" && return 0
 	s="$(uci add system led)"
 	uci set "system.$s.name=$led"
 	uci set "system.$s.sysfs=$led"
@@ -22,4 +21,12 @@ add_led mf269:orange:network wan    traffic
 add_led mf269:blue:wifi      br-lan link
 add_led mf269:orange:wifi    br-lan traffic
 uci commit system
+
+# switch levels at the start and end of the night
+for t in '0 22' '0 6'; do
+	line="$t * * * /etc/init.d/mf269-kled reload"
+	grep -qxF "$line" /etc/crontabs/root 2>/dev/null || echo "$line" >> /etc/crontabs/root
+done
+/etc/init.d/cron enable
+/etc/init.d/cron restart
 exit 0
